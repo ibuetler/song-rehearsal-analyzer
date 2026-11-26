@@ -210,6 +210,8 @@ def create_app():
         if session.get("user") and session.get("login_stamp") != login_stamp:
             session.clear()
         if request.endpoint not in {"login", "static"} and not session.get("user"):
+            if request.endpoint == "upload_wav_chunk":
+                return jsonify(error="Your session expired. Sign in again and retry the upload."), 401
             return redirect(url_for("login"))
         if request.method == "POST":
             if request.blueprint == "review":
@@ -224,6 +226,8 @@ def create_app():
                 supplied = request.form.get("csrf", "")
             expected = session.get("csrf", "")
             if not expected or not hmac.compare_digest(expected.encode(), supplied.encode()):
+                if request.endpoint == "upload_wav_chunk":
+                    return jsonify(error="This upload form expired. Reload the page and try again."), 403
                 abort(400, "This form expired. Reload the page and try again.")
 
     @app.context_processor
@@ -245,6 +249,8 @@ def create_app():
 
     @app.errorhandler(RequestEntityTooLarge)
     def too_large(error):
+        if request.endpoint == "upload_wav_chunk":
+            return jsonify(error="The upload chunk exceeds the server limit."), 413
         return render_template("portal/error.html", message="The upload exceeds the size limit."), 413
 
     @app.route("/login", methods=["GET", "POST"])
@@ -658,10 +664,15 @@ def create_app():
                 if stream.seek(0, os.SEEK_END) != offset:
                     return jsonify(error="Upload chunks arrived out of order."), 409
                 try:
-                    shutil.copyfileobj(request.stream, stream)
+                    remaining = length
+                    # A read after the final byte can hit Werkzeug's exact request limit.
+                    while remaining:
+                        block = request.stream.read(min(FORM_LIMIT, remaining))
+                        if not block:
+                            raise ValueError("The WAV upload was interrupted.")
+                        stream.write(block)
+                        remaining -= len(block)
                     stream.flush()
-                    if stream.tell() != offset + length:
-                        raise ValueError("The WAV upload was interrupted.")
                     if complete:
                         wav = FloatWav(partial)
                         name = Path(request.args.get("filename", "").replace(chr(92), "/")).name

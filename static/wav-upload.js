@@ -24,7 +24,9 @@ function sendChunk(url, blob, onProgress) {
       try {
         result = JSON.parse(xhr.responseText);
       } catch {
-        reject(new Error("Upload could not continue. Sign in again if your session expired."));
+        reject(new Error(xhr.status === 413
+          ? "The server rejected the upload chunk because it was too large."
+          : "Upload could not continue (HTTP " + xhr.status + ")."));
         return;
       }
       if (xhr.status === 201 && result.url) resolve(result.url);
