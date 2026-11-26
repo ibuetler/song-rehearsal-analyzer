@@ -1,0 +1,6 @@
+{% extends 'portal/base.html' %}
+{% block title %}Upload failed{% endblock %}
+{% block content %}
+<div class="heading"><h1>Upload failed</h1><p>{{ message }}</p></div>
+<a class="button" href="{{ url_for('projects') }}">View projects</a>
+{% endblock %}

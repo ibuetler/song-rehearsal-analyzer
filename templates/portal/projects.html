@@ -1,0 +1,33 @@
+{% extends 'portal/base.html' %}
+{% block content %}
+<div class="heading">
+  <h1>Projects</h1>
+  <p>Create a rehearsal project or open a saved one.</p>
+</div>
+<div class="workspace">
+  <section class="panel">
+    <h2>Saved projects</h2>
+    {% if projects %}
+    <ul class="entries">
+      {% for project in projects %}
+      <li>
+        <a href="{{ url_for('project', project_id=project.id) }}"><strong>{{ project.name }}</strong>
+          <span>{{ project.recording_count }} {{ 'recording' if project.recording_count == 1 else 'recordings' }}{% if project.repertoire %} · {{ project.repertoire }}{% endif %}</span></a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">Your saved projects will appear here.</p>
+    {% endif %}
+  </section>
+  <section class="panel">
+    <h2>New project</h2>
+    <form method="post" class="fields">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Project name <input name="name" maxlength="120" required></label>
+      {% include 'portal/_repertoire_select.html' %}
+      <button type="submit">Create project</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

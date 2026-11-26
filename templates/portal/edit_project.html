@@ -1,0 +1,16 @@
+{% extends 'portal/base.html' %}
+{% block title %}Edit {{ project.name }}{% endblock %}
+{% block content %}
+<div class="heading">
+  <a href="{{ url_for('project', project_id=project.id) }}">Back to project</a>
+  <h1>Edit project</h1>
+</div>
+<section class="panel editor" aria-label="Project settings">
+  <form method="post" class="fields">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Project name <input name="name" maxlength="120" value="{{ request.form.get('name', project.name) }}" required></label>
+    {% include 'portal/_repertoire_select.html' %}
+    <button type="submit">Save project</button>
+  </form>
+</section>
+{% endblock %}

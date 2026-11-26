@@ -1,0 +1,20 @@
+{% extends 'portal/base.html' %}
+{% block title %}{{ entry.name if entry else 'New repertoire' }}{% endblock %}
+{% block content %}
+<div class="heading">
+  <a href="{{ url_for('repertoires') }}">All repertoires</a>
+  <h1>{{ entry.name if entry else 'New repertoire' }}</h1>
+</div>
+<section class="panel editor" aria-label="Repertoire settings">
+  <form method="post" enctype="multipart/form-data" class="fields">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Repertoire name <input name="name" maxlength="120" value="{{ request.form.get('name', entry.name if entry else '') }}" required></label>
+    <label>Song titles <textarea name="titles" rows="9" placeholder="One title per line">{{ request.form.get('titles', entry.titles if entry else '') }}</textarea></label>
+    <label>Upload titles <input type="file" name="title_file" accept=".txt,.csv"></label>
+    <small>UTF-8 TXT or CSV. For CSV, put song titles in the first column.</small>
+    <label>JIBS repertoire URL <input type="url" name="jibs_url" placeholder="https://jibs.band/repertoire" value="{{ request.form.get('jibs_url', '') }}"></label>
+    <small>Imported titles are added to the titles above when you save.</small>
+    <button type="submit">Save repertoire</button>
+  </form>
+</section>
+{% endblock %}

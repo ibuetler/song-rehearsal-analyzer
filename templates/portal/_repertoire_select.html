@@ -1,0 +1,8 @@
+<label>Repertoire
+  <select name="repertoire_id">
+    <option value="">No repertoire</option>
+    {% for entry in repertoires %}
+    <option value="{{ entry.id }}"{% if project and project.repertoire_id == entry.id %} selected{% endif %}>{{ entry.name }}</option>
+    {% endfor %}
+  </select>
+</label>

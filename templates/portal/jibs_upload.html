@@ -1,0 +1,62 @@
+{% extends 'portal/base.html' %}
+{% block title %}Upload to JIBS{% endblock %}
+{% block content %}
+<div class="heading">
+  <a href="{{ url_for('playlists', project_id=project_id, recording_id=recording.id) }}">Back to playlist</a>
+  <h1>Upload to JIBS</h1>
+  <p>{{ batch }}</p>
+</div>
+<section class="panel editor">
+  <form method="get" class="fields">
+    <label>JIBS rehearsal
+      {% if rehearsal_options %}
+      <select name="rehearsal" required>
+        <option value="">Choose a rehearsal</option>
+        {% for option in rehearsal_options %}
+        <option value="{{ option.id }}"{% if option.id|string == rehearsal or (target and option.id == target.id) %} selected{% endif %}>
+          {{ option.date }}{% if option.time %} {{ option.time }}{% endif %} · {{ option.title }}
+        </option>
+        {% endfor %}
+      </select>
+      {% else %}
+      <input name="rehearsal" value="{{ rehearsal }}" placeholder="Rehearsal number or upload link" required>
+      {% endif %}
+    </label>
+    {% if rehearsal_options is none %}<small>The rehearsal list is unavailable. You can still enter a number or paste a link.</small>{% endif %}
+    {% if rehearsal_options == [] %}<small>JIBS returned no rehearsals to list.</small>{% endif %}
+    <button type="submit">Load rehearsal</button>
+  </form>
+</section>
+{% if target %}
+<section class="panel jibs-mapping">
+  <h2>Rehearsal {{ target.id }} · {{ target.date }}</h2>
+  <form id="jibs-upload" method="post" class="fields"
+    action="{{ url_for('jibs_upload_track', project_id=project_id, recording_id=recording.id, batch=batch, rid=target.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% for track in tracks %}
+    <div class="jibs-track" data-filename="{{ track.filename }}">
+      <label for="jibs-song-{{ loop.index }}">{{ track.filename }}</label>
+      <select id="jibs-song-{{ loop.index }}" required>
+        <option value="">Choose a JIBS song</option>
+        {% for song in target.songs %}
+        <option value="{{ song.id }}"{% if track.song_id == song.id %} selected{% endif %}>{{ song.title }}{% if song.artist %} · {{ song.artist }}{% endif %}{% if song.in_setlist %} (setlist){% endif %}</option>
+        {% endfor %}
+      </select>
+      <div class="jibs-track-status" data-state="ready">
+        <progress max="1" value="0" aria-label="Upload progress for {{ track.filename }}"></progress>
+        <small data-result role="status">Ready</small>
+      </div>
+    </div>
+    {% endfor %}
+    <div class="jibs-upload-actions">
+      <button type="submit" disabled>Upload MP3s to JIBS</button>
+      <div class="jibs-upload-progress" hidden>
+        <progress id="jibs-upload-progress" max="{{ tracks | length }}" value="0" aria-label="Tracks uploaded"></progress>
+        <p id="jibs-upload-status" role="status"></p>
+      </div>
+    </div>
+  </form>
+</section>
+<script src="{{ url_for('static', filename='jibs-upload.js') }}" defer></script>
+{% endif %}
+{% endblock %}

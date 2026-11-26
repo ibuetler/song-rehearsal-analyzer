@@ -1,0 +1,9 @@
+services:
+  rehearsal:
+    volumes:
+      - type: bind
+        source: ${REHEARSAL_MAC_SOURCE_DIR:-/Volumes}
+        target: /recordings
+        read_only: true
+        bind:
+          create_host_path: false

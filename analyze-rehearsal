@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -ne 1 ]; then
+    echo "Usage: analyze-rehearsal /path/to/TrMic.WAV" >&2
+    exit 2
+fi
+if [ ! -f "$1" ]; then
+    echo "Recording not found: $1" >&2
+    exit 1
+fi
+
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+repo=$(CDPATH='' cd -- "$here/../.." && pwd)
+project=$(mktemp -d)/zoom-review
+exec "$here/jibs-rehearsal-analyzer" --project "$project" \
+    --export-dir "$repo/rehearsal-exports" --mp3 -- "$1"

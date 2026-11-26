@@ -1,0 +1,20 @@
+{% extends 'portal/base.html' %}
+{% block title %}Repertoires{% endblock %}
+{% block content %}
+<div class="heading row">
+  <div><h1>Repertoires</h1><p>Manage song lists you can reuse across projects.</p></div>
+  <a class="button" href="{{ url_for('edit_repertoire') }}">New repertoire</a>
+</div>
+<section class="panel" aria-label="Saved repertoires">
+  {% if repertoires %}
+  <ul class="entries">
+    {% for entry in repertoires %}
+    <li><a href="{{ url_for('edit_repertoire', entry_id=entry.id) }}"><strong>{{ entry.name }}</strong>
+      <span>{{ entry.titles.splitlines() | length }} titles</span></a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">Your saved repertoires will appear here.</p>
+  {% endif %}
+</section>
+{% endblock %}

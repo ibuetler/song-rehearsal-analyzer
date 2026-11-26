@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+venv=${JIBS_REVIEW_VENV:-"$HOME/Library/Application Support/JIBS Rehearsal Review/venv"}
+python=${JIBS_PYTHON:-python3.13}
+if ! command -v "$python" >/dev/null || ! command -v ffmpeg >/dev/null; then
+    echo "Install the prerequisites: brew install python@3.13 ffmpeg" >&2
+    exit 1
+fi
+"$python" -m venv "$venv"
+"$venv/bin/python" -m pip install -r "$here/requirements.txt"

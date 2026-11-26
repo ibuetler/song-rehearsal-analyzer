@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="review-token" content="{{ token }}">
+<meta name="review-url" content="{{ review_url }}">
+<title>{{ 'Rehearsal review' if back_url else 'JIBS rehearsal review' }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='review.css') }}">
+<script src="{{ url_for('static', filename='review.js') }}" defer></script>
+</head>
+<body>
+<main>
+{% if back_url %}<p><a href="{{ back_url }}">Back to project</a></p>{% endif %}
+<header>
+  <div><h1>{{ 'Rehearsal review' if back_url else 'JIBS rehearsal review' }}</h1><p id="source"></p></div>
+  <div class="controls"><button id="save" type="button" class="primary">Save review</button>
+  <button id="export" type="button" class="primary">{% if mp3_only %}Create MP3{% elif mp3 %}Export selected WAV + MP3{% else %}Export selected WAVs{% endif %}</button></div>
+</header>
+{% if not source_available %}<p>The original WAV is unavailable. You can still listen to the saved preview and edit takes. Reconnect the original WAV for detailed waveforms.</p>{% endif %}
+<p id="status" role="status" aria-live="polite">Opening review…</p>
+{% if mp3_only %}
+<div id="export-result"{% if not export_result %} hidden{% endif %}>
+  <p id="export-location" role="status">{% if export_result %}Exported selected MP3s to {{ export_result.directory }}{% endif %}</p>
+  <div class="controls">
+    <a id="export-playlist" class="playlist-link"{% if export_result %} href="{{ export_result.playlist_url }}"{% endif %}>Playlist</a>
+    <a id="export-download" class="playlist-link"{% if export_result %} href="{{ export_result.download_url }}"{% endif %}>Download MP3 as ZIP</a>
+    <a id="export-jibs" class="playlist-link"{% if export_result and export_result.jibs_url %} href="{{ export_result.jibs_url }}"{% else %} hidden{% endif %}>Upload to JIBS</a>
+  </div>
+</div>
+{% endif %}
+<section aria-labelledby="timeline-title">
+  <h2 id="timeline-title">Recording timeline</h2>
+  <canvas id="overview" aria-label="Full recording timeline. Click to seek and center the editor."></canvas>
+  <div class="ticks"><span>00:00:00</span><span id="source-end"></span></div>
+  <div class="controls">
+    <button id="zoom-in" type="button">Zoom in</button>
+    <button id="zoom-out" type="button">Zoom out</button>
+    <button id="fit" type="button">Fit recording</button>
+    <span id="view-time"></span>
+  </div>
+  <canvas id="waveform" aria-label="Left and right channel waveforms. Click to seek or drag to select a time range."></canvas>
+  <div class="ticks"><span id="view-start"></span><span id="view-end"></span></div>
+  <audio id="audio" controls preload="metadata" src="{{ review_url }}audio" aria-label="Full rehearsal playback"></audio>
+  <div class="controls range">
+    <label>Range start <input id="range-start" type="text" inputmode="decimal" aria-label="Range start in seconds or timestamp"></label>
+    <button id="start-here" type="button">Start at playhead</button>
+    <label>Range end <input id="range-end" type="text" inputmode="decimal" aria-label="Range end in seconds or timestamp"></label>
+    <button id="end-here" type="button">End at playhead</button>
+    <button id="add" type="button">Add take from range</button>
+  </div>
+</section>
+<section aria-labelledby="takes-title">
+  <h2 id="takes-title">Takes <small id="count"></small></h2>
+  <div class="controls">
+    <button id="trim" type="button">Trim active take to range</button>
+    <button id="split" type="button">Split at playhead</button>
+    <button id="merge" type="button">Merge with next</button>
+    <label><input id="full-take-list" type="checkbox"> Full list</label>
+  </div>
+  <p id="active">Select a take to edit it.</p>
+  {% macro takes_table(id) %}
+  <div class="table-wrap" id="{{ id }}-table">
+    <table class="takes-table">
+      <colgroup>
+        <col class="take-col"><col class="boundary-col"><col class="duration-col"><col><col class="export-col"><col class="delete-col">
+      </colgroup>
+      <thead>
+        <tr><th scope="col">Take</th><th scope="col">Start / end (s)</th><th scope="col">Duration</th>
+          <th scope="col">Song</th><th scope="col">Export</th><th scope="col">Actions</th></tr>
+      </thead>
+      <tbody id="{{ id }}"></tbody>
+    </table>
+  </div>
+  {% endmacro %}
+  {{ takes_table('takes') }}
+  <p id="no-long-takes" hidden>No takes of 120 seconds or more.</p>
+  <details id="short-takes-section" hidden>
+    <summary id="short-takes-summary">Takes under 120 seconds</summary>
+    {{ takes_table('short-takes') }}
+  </details>
+</section>
+</main>
+</body>
+</html>

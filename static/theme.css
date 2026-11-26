@@ -1,0 +1,23 @@
+:root {
+  color-scheme: dark;
+  --bg: #0c1222;
+  --panel: #151f34;
+  --soft: #111a2d;
+  --text: #f2f5fc;
+  --muted: #b0bdd1;
+  --line: #2b3951;
+  --accent: #74e4cb;
+  --violet: #b6a4ff;
+  --ink: #082b28;
+  font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 85% 13%, #7153aa24, transparent 42%), var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+}
+a { color: var(--accent); text-underline-offset: .25em; }
+:focus-visible { outline: 2px solid var(--violet); outline-offset: 4px; }

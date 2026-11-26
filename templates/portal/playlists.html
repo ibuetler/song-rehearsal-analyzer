@@ -1,0 +1,35 @@
+{% extends 'portal/base.html' %}
+{% block title %}Playlist{% endblock %}
+{% block content %}
+<div class="heading">
+  <a href="{{ url_for('review.index', project_id=project_id, recording_id=recording.id) }}">Back to review</a>
+  <h1>Playlist</h1>
+  <p>{{ recording.name }}</p>
+</div>
+{% if batches %}
+<section class="panel playlist-player" aria-label="Export playback">
+  <p id="playlist-track" role="status">Choose a track to start listening.</p>
+  <audio id="playlist-audio" controls preload="none" aria-label="Exported MP3 playback"></audio>
+  <div class="playlist-navigation">
+    <button id="playlist-previous" class="secondary" type="button" disabled>Previous song</button>
+    <button id="playlist-next" class="secondary" type="button" disabled>Next song</button>
+  </div>
+</section>
+{% for _, batch, tracks in batches %}
+<details class="panel playlist-batch" id="{{ batch }}"{% if batch == selected_batch %} open{% endif %}>
+  <summary>{{ batch }} <span>{{ tracks | length }} {{ 'track' if tracks | length == 1 else 'tracks' }}</span></summary>
+  <ol class="playlist-tracks">
+    {% for track in tracks %}
+    <li><button type="button" class="secondary"
+      data-track-url="{{ url_for('playlist_audio', project_id=project_id, recording_id=recording.id, batch=batch, filename=track.filename) }}"
+      data-track-title="{{ track.title }}"><span class="playlist-icon" aria-hidden="true">▶</span>
+      <strong>{{ track.title }}</strong> <small>{{ track.filename }}</small></button></li>
+    {% endfor %}
+  </ol>
+</details>
+{% endfor %}
+<script src="{{ url_for('static', filename='playlists.js') }}" defer></script>
+{% else %}
+<p class="panel empty">Export selected MP3s from the review to create a playlist here.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Projects{% endblock %} · Song Rehearsal Analyzer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="shell">
+    <a class="brand" href="{{ url_for('projects') }}"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span> Song Rehearsal Analyzer</a>
+    {% if session.user %}
+    <nav aria-label="Main navigation">
+      <a href="{{ url_for('projects') }}"{% if request.endpoint in ['projects', 'project', 'edit_project'] %} aria-current="true"{% endif %}>Projects</a>
+      <a href="{{ url_for('repertoires') }}"{% if request.endpoint in ['repertoires', 'edit_repertoire'] %} aria-current="true"{% endif %}>Repertoires</a>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="secondary" type="submit">Sign out</button>
+      </form>
+    </nav>
+    {% endif %}
+  </header>
+  <main id="main" class="shell">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="notice {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

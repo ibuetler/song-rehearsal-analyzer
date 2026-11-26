@@ -1,0 +1,39 @@
+services:
+  rehearsal:
+    build: .
+    restart: unless-stopped
+    environment:
+      REHEARSAL_SECRET_KEY: ${REHEARSAL_SECRET_KEY:?Set REHEARSAL_SECRET_KEY in .env}
+      REHEARSAL_HOST: ${REHEARSAL_HOST:-rehearsal.localhost}
+      REHEARSAL_MAC_SOURCE_DIR: ${REHEARSAL_MAC_SOURCE_DIR:-/Volumes}
+      REHEARSAL_LOCAL_PATH_ENABLED: ${REHEARSAL_LOCAL_PATH_ENABLED:-false}
+      REHEARSAL_MAC_EXPORT_DIR: ${REHEARSAL_MAC_EXPORT_DIR:-./local-exports}
+      REHEARSAL_PASSWORD: ${REHEARSAL_PASSWORD:-gugus}
+      REHEARSAL_USERNAME: ${REHEARSAL_USERNAME:-ibuetlerr}
+      REHEARSAL_UPLOAD_LIMIT: ${REHEARSAL_UPLOAD_LIMIT:-17179869184}
+      REHEARSAL_JIBS_UPLOAD_ENABLED: ${REHEARSAL_JIBS_UPLOAD_ENABLED:-false}
+      REHEARSAL_JIBS_URL: ${REHEARSAL_JIBS_URL:-https://jibs.band}
+      REHEARSAL_JIBS_UPLOAD_TOKEN: ${REHEARSAL_JIBS_UPLOAD_TOKEN:-}
+      TMPDIR: /data
+    volumes:
+      - type: bind
+        source: ${REHEARSAL_MAC_DATA_DIR:-./local-data}
+        target: /data
+      - type: bind
+        source: ${REHEARSAL_MAC_EXPORT_DIR:-./local-exports}
+        target: /exports
+    networks:
+      - traefik
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "${TRAEFIK_NETWORK:-transit}"
+      traefik.http.routers.song-rehearsal.rule: "Host(`${REHEARSAL_HOST:-rehearsal.localhost}`)"
+      traefik.http.routers.song-rehearsal.entrypoints: "${TRAEFIK_ENTRYPOINT:-websecure}"
+      traefik.http.routers.song-rehearsal.tls: "true"
+      traefik.http.routers.song-rehearsal.service: song-rehearsal
+      traefik.http.services.song-rehearsal.loadbalancer.server.port: "8080"
+
+networks:
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:-transit}
