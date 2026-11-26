@@ -30,6 +30,7 @@ services:
       traefik.http.routers.song-rehearsal.rule: "Host(`${REHEARSAL_HOST:-rehearsal.localhost}`)"
       traefik.http.routers.song-rehearsal.entrypoints: "${TRAEFIK_ENTRYPOINT:-websecure}"
       traefik.http.routers.song-rehearsal.tls: "true"
+      traefik.http.routers.song-rehearsal.tls.certresolver: "${TRAEFIK_CERTRESOLVER:-}"
       traefik.http.routers.song-rehearsal.service: song-rehearsal
       traefik.http.services.song-rehearsal.loadbalancer.server.port: "8080"
 

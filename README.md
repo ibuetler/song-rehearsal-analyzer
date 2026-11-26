@@ -6,7 +6,7 @@ The web app supports signing in, creating and reopening projects, managing share
 
 1. Copy `.env.example` to `.env`. Set `REHEARSAL_SECRET_KEY` to a random value, for example from `openssl rand -hex 32`.
 2. Set the data and export folders if you want to store them elsewhere. WAV upload is enabled by default. To also add recordings by path on your Mac, set `REHEARSAL_LOCAL_PATH_ENABLED=true`, `COMPOSE_FILE=compose.yaml:compose.macos.yaml`, and `REHEARSAL_MAC_SOURCE_DIR` to the directory Docker Desktop can read. On Jupiter, leave the flag at `false` and omit the macOS Compose override.
-3. Set the Traefik network and TLS entrypoint if your local instance differs from the defaults in `.env.example`. The network must already exist.
+3. Set the Traefik network and TLS entrypoint if your instance differs from the defaults in `.env.example`. The network must already exist. On Jupiter, set `TRAEFIK_CERTRESOLVER=letsencrypt` so Traefik obtains a certificate for the analyzer hostname.
 4. Set `REHEARSAL_USERNAME` and `REHEARSAL_PASSWORD` in `.env` to choose the sign-in credentials. The defaults are `ibuetlerr` and `gugus` for local development. Set your own credentials before deploying to Jupiter.
 5. Run `docker compose up --build -d` and open [rehearsal.localhost](https://rehearsal.localhost). After changing credentials, recreate the container with `docker compose up -d` and sign in again.
 
