@@ -10,7 +10,7 @@ The web app supports signing in, creating and reopening projects, managing share
 4. Set `REHEARSAL_USERNAME` and `REHEARSAL_PASSWORD` in `.env` to choose the sign-in credentials. The defaults are `ibuetlerr` and `gugus` for local development. Set your own credentials before deploying to Jupiter.
 5. Run `docker compose up --build -d` and open [rehearsal.localhost](https://rehearsal.localhost). After changing credentials, recreate the container with `docker compose up -d` and sign in again.
 
-Mounted source WAVs are referenced in place. Uploads and SQLite project data are written to the app data bind mount. Each export batch is saved to the Mac export bind mount. The default upload cap is 16 GiB per request. Allow sufficient temporary space on the data mount and configure Traefik's request-body limit and read timeout to accommodate long uploads.
+Mounted source WAVs are referenced in place. Uploads and SQLite project data are written to the app data bind mount. Each export batch is saved to the Mac export bind mount. Browser uploads display progress and send WAV or RF64 files in 8 MiB chunks. The default file limit is 5 GB (`REHEARSAL_UPLOAD_LIMIT=5000000000`). Allow enough free space on the data mount for the recording and its analysis files.
 
 Create a repertoire by entering titles, uploading UTF-8 TXT or CSV, or importing the public JIBS repertoire at `https://jibs.band/repertoire`. Pick a saved repertoire when creating or editing a project.
 

@@ -12,6 +12,7 @@ import shutil
 import sqlite3
 import tempfile
 import threading
+import time
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import URLError
@@ -31,6 +32,7 @@ from review import Project, read_json, review_routes, write_json
 
 JIBS_URLS = {"https://jibs.band/repertoire", "https://www.jibs.band/repertoire"}
 FORM_LIMIT = 1024 * 1024
+UPLOAD_CHUNK = 8 * FORM_LIMIT
 EXPORT_BATCH = re.compile(r"review-\d+-[0-9a-f]{8}")
 
 
@@ -141,12 +143,13 @@ def repertoire_titles():
 
 def create_app():
     app = Flask(__name__)
+    upload_limit = int(os.environ.get("REHEARSAL_UPLOAD_LIMIT", 5_000_000_000))
     app.config.update(
         SECRET_KEY=os.environ["REHEARSAL_SECRET_KEY"],
         SESSION_COOKIE_SECURE=os.environ.get("REHEARSAL_SECURE_COOKIE", "1") == "1",
         SESSION_COOKIE_SAMESITE="Lax",
         TRUSTED_HOSTS=[os.environ.get("REHEARSAL_HOST", "rehearsal.localhost"), "localhost", "127.0.0.1"],
-        MAX_CONTENT_LENGTH=int(os.environ.get("REHEARSAL_UPLOAD_LIMIT", 16 * 1024**3)),
+        MAX_CONTENT_LENGTH=upload_limit + FORM_LIMIT,
         MAX_FORM_PARTS=16,
     )
     data = Path(os.environ.get("REHEARSAL_DATA", "/data"))
@@ -212,10 +215,14 @@ def create_app():
             if request.blueprint == "review":
                 request.max_content_length = 8 * FORM_LIMIT
                 return
-            if request.endpoint != "add_recording":
-                request.max_content_length = FORM_LIMIT + 64 * 1024
+            if request.endpoint == "upload_wav_chunk":
+                request.max_content_length = UPLOAD_CHUNK
+                supplied = request.headers.get("X-Upload-Token", "")
+            else:
+                if request.endpoint != "add_recording":
+                    request.max_content_length = FORM_LIMIT + 64 * 1024
+                supplied = request.form.get("csrf", "")
             expected = session.get("csrf", "")
-            supplied = request.form.get("csrf", "")
             if not expected or not hmac.compare_digest(expected.encode(), supplied.encode()):
                 abort(400, "This form expired. Reload the page and try again.")
 
@@ -223,7 +230,8 @@ def create_app():
     def form_token():
         if "csrf" not in session:
             session["csrf"] = secrets.token_urlsafe(32)
-        return {"csrf": session["csrf"], "mac_source": host_source, "local_path_enabled": local_path_enabled}
+        return {"csrf": session["csrf"], "mac_source": host_source, "local_path_enabled": local_path_enabled,
+                "upload_limit": upload_limit, "upload_chunk": UPLOAD_CHUNK}
 
     @app.after_request
     def response_headers(response):
@@ -608,6 +616,79 @@ def create_app():
                 flash(str(error), "error")
         return render_template("portal/edit_project.html", project=row, repertoires=all_repertoires())
 
+    def save_recording(project_id, name, kind, path, wav):
+        with db() as connection:
+            connection.execute("""
+                INSERT INTO recordings (project_id, name, kind, path, bytes, frames)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (project_id, name, kind, str(path), wav.identity["bytes"], wav.frames))
+
+    @app.post("/projects/<int:project_id>/wav-uploads/<uuid:upload_id>")
+    def upload_wav_chunk(project_id, upload_id):
+        get_project(project_id)
+        offset = request.args.get("offset", type=int)
+        total = request.args.get("total", type=int)
+        length = request.content_length
+        if total is not None and total > upload_limit:
+            return jsonify(error=f"WAV files must be at most {upload_limit / 1e9:g} GB."), 413
+        if offset is None or total is None or length is None or not (
+            0 <= offset < total and 0 < length <= UPLOAD_CHUNK and offset + length <= total
+        ):
+            return jsonify(error="Invalid upload chunk."), 400
+
+        folder = uploads / str(project_id)
+        folder.mkdir(exist_ok=True)
+        if offset == 0:
+            cutoff = time.time() - 86400
+            for old in folder.glob(".*.part"):
+                try:
+                    if old.stat().st_mtime < cutoff:
+                        with old.open("rb") as stream:
+                            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                            if os.fstat(stream.fileno()).st_mtime < cutoff:
+                                old.unlink(missing_ok=True)
+                except (FileNotFoundError, BlockingIOError):
+                    continue
+        partial = folder / f".{upload_id.hex}.part"
+        destination = folder / f"{upload_id.hex}.wav"
+        complete = offset + length == total
+        try:
+            with partial.open("xb" if offset == 0 else "r+b") as stream:
+                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                if stream.seek(0, os.SEEK_END) != offset:
+                    return jsonify(error="Upload chunks arrived out of order."), 409
+                try:
+                    shutil.copyfileobj(request.stream, stream)
+                    stream.flush()
+                    if stream.tell() != offset + length:
+                        raise ValueError("The WAV upload was interrupted.")
+                    if complete:
+                        wav = FloatWav(partial)
+                        name = Path(request.args.get("filename", "").replace(chr(92), "/")).name
+                        os.link(partial, destination)
+                        try:
+                            save_recording(project_id, (name or "recording.wav")[:255],
+                                           "Upload", destination.relative_to(data), wav)
+                        except Exception:
+                            destination.unlink()
+                            raise
+                except Exception:
+                    partial.unlink(missing_ok=True)
+                    raise
+                if complete:
+                    partial.unlink()
+        except (FileExistsError, FileNotFoundError, BlockingIOError):
+            return jsonify(error="This upload is unavailable. Start the upload again."), 409
+        except ValueError as error:
+            return jsonify(error=str(error)), 422
+        except (OSError, sqlite3.Error):
+            app.logger.exception("WAV upload failed")
+            return jsonify(error="Could not store the WAV. Check available disk space."), 500
+        if complete:
+            flash("Recording added.")
+            return jsonify(url=url_for("project", project_id=project_id)), 201
+        return "", 204
+
     @app.post("/projects/<int:project_id>/recordings")
     def add_recording(project_id):
         get_project(project_id)
@@ -623,6 +704,8 @@ def create_app():
                     shutil.copyfileobj(upload.stream, staged)
                     staged.flush()
                     wav = FloatWav(staged.name)
+                    if wav.identity["bytes"] > upload_limit:
+                        raise ValueError(f"WAV files must be at most {upload_limit / 1e9:g} GB.")
                     # Publish only after the complete upload passes validation.
                     os.link(staged.name, destination)
                     uploaded = destination
@@ -643,11 +726,7 @@ def create_app():
                     raise ValueError("The path must point to a WAV file.")
                 wav = FloatWav(resolved)
                 name, kind = resolved.name, "Mounted source"
-            with db() as connection:
-                connection.execute("""
-                    INSERT INTO recordings (project_id, name, kind, path, bytes, frames)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                """, (project_id, name, kind, str(path), wav.identity["bytes"], wav.frames))
+            save_recording(project_id, name, kind, path, wav)
         except (ValueError, OSError, sqlite3.IntegrityError) as error:
             if uploaded is not None:
                 uploaded.unlink(missing_ok=True)

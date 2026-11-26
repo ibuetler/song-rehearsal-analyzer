@@ -53,13 +53,20 @@
         <button class="secondary" type="submit">Add by path</button>
       </form>
       {% endif %}
-      <form method="post" enctype="multipart/form-data" action="{{ url_for('add_recording', project_id=project.id) }}" class="fields">
+      <form id="wav-upload" method="post" enctype="multipart/form-data" action="{{ url_for('add_recording', project_id=project.id) }}" class="fields"
+        data-chunk-url="{{ url_for('upload_wav_chunk', project_id=project.id, upload_id='00000000-0000-0000-0000-000000000000') }}"
+        data-chunk-size="{{ upload_chunk }}" data-limit="{{ upload_limit }}">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <label>WAV upload <input name="wav" type="file" accept=".wav,.wave,.rf64,audio/wav" required></label>
-        <small>Use a 48 kHz stereo 32-bit float WAV.</small>
+        <small>Use a 48 kHz stereo 32-bit float WAV or RF64 up to {{ upload_limit | filesizeformat }}.</small>
         <button class="secondary" type="submit">Upload WAV</button>
+        <div class="wav-upload-progress" hidden>
+          <progress max="100" value="0" aria-label="WAV upload progress"></progress>
+          <p role="status"></p>
+        </div>
       </form>
     </div>
   </details>
 </section>
+<script src="{{ url_for('static', filename='wav-upload.js') }}" defer></script>
 {% endblock %}

@@ -74,6 +74,9 @@ small { line-height: 1.5; font-size: .85rem; overflow-wrap: anywhere; }
 .recording-source summary { color: var(--accent); font-weight: 600; cursor: pointer; }
 .intake { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
 .intake-upload-only { grid-template-columns: minmax(0, 1fr); max-width: 32rem; }
+.wav-upload-progress progress { width: 100%; height: .75rem; accent-color: var(--accent); }
+.wav-upload-progress p { margin-top: .35rem; color: var(--muted); }
+.wav-upload-progress[data-error] p { color: #ffb6bd; }
 .table-scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; font-size: .9rem; }
 th, td { padding: .65rem .6rem; border-bottom: 1px solid var(--line); }
