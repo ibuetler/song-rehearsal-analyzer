@@ -2,7 +2,7 @@
 
 ## Local web app
 
-The web app supports signing in, creating and reopening projects, managing shared repertoires, and adding recordings. Click **Analyze** beside a recording to run waveform extraction, candidate detection, and repeat matching in the background. Use **Refresh status** to check for results. Analysis data and the listening copy are saved to the app data mount. Click **Open review** on an analyzed recording to listen, edit takes, and save your review. Click **Create MP3** to save pending edits and write flagged takes to the configured macOS export directory.
+The web app supports signing in, creating and reopening projects, managing shared repertoires, and adding recordings. Click **Analyze** beside a recording to run waveform extraction, candidate detection, and repeat matching in the background. The recordings table checks for results every 10 seconds while analysis is running. Analysis data and the listening copy are saved to the app data mount. Click **Open review** on an analyzed recording to listen, edit takes, and save your review. Click **Create MP3** to save pending edits and write flagged takes to the configured macOS export directory.
 
 1. Copy `.env.example` to `.env`. Set `REHEARSAL_SECRET_KEY` to a random value, for example from `openssl rand -hex 32`.
 2. Set the data and export folders if you want to store them elsewhere. WAV upload is enabled by default. To also add recordings by path on your Mac, set `REHEARSAL_LOCAL_PATH_ENABLED=true`, `COMPOSE_FILE=compose.yaml:compose.macos.yaml`, and `REHEARSAL_MAC_SOURCE_DIR` to the directory Docker Desktop can read. On Jupiter, leave the flag at `false` and omit the macOS Compose override.

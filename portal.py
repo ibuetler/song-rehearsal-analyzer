@@ -604,7 +604,8 @@ def create_app():
             "SELECT * FROM recordings WHERE project_id = ? ORDER BY id", (project_id,),
         ).fetchall()
         statuses = {recording["id"]: analysis_status(recording["id"]) for recording in recordings}
-        return render_template("portal/project.html", project=row, recordings=recordings, statuses=statuses)
+        template = "portal/_recordings.html" if request.args.get("recordings_only") == "1" else "portal/project.html"
+        return render_template(template, project=row, recordings=recordings, statuses=statuses)
 
     @app.route("/projects/<int:project_id>/edit", methods=["GET", "POST"])
     def edit_project(project_id):
