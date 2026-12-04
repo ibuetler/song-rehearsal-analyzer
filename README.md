@@ -20,6 +20,8 @@ JIBS uploads are disabled by default. Deploy the matching JIBS upload API first.
 
 From the review page, click **Upload to JIBS** below the export location. Choose a rehearsal by date and title. If the list is unavailable, enter a rehearsal number or paste its JIBS upload link. Verify the rehearsal date and song assignments, then click **Upload MP3s to JIBS**. You can retry failed tracks without duplicating successful uploads to the same rehearsal. Leave the feature flag set to `false` for independent use.
 
+For security refreshes, update the pinned Python packages and rebuild with `docker compose build --pull --no-cache rehearsal` to pick up available Debian patches.
+
 ## Existing terminal workflow
 
 Review continuous Zoom H4essential recordings on the Mac after rehearsal. The browser app serves only on the Mac's loopback interface. It needs no website session, internet connection at runtime, or recording-time computer.
@@ -29,7 +31,7 @@ Review continuous Zoom H4essential recordings on the Mac after rehearsal. The br
 Use native arm64 Python and FFmpeg. From the JIBS checkout:
 
 ```sh
-brew install python@3.13 ffmpeg
+brew install python@3.15 ffmpeg
 cd /opt/git/jibs/tools/rehearsal-analyzer
 ./setup
 ```

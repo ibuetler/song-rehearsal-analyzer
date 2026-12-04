@@ -1,11 +1,14 @@
-FROM python:3.13-slim
+FROM python:3.15.2-slim-trixie
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /opt/app
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
+RUN apt-get update && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt 'gunicorn>=23,<24'
+RUN python -m pip install --no-cache-dir --only-binary=:all: --upgrade pip==26.3 \
+    && python -m pip install --no-cache-dir --only-binary=:all: -r requirements.txt \
+    && python -m pip check
 
 COPY portal.py audio.py review.py matching.py ./
 COPY templates/portal ./templates/portal

@@ -144,7 +144,8 @@ class Project:
             write_json(root / "waveform.json", dict(step=STEP, peaks=waveform.clip(-1, 1).round(5).tolist()))
             print("Creating the seekable local listening copy…", flush=True)
             subprocess.run([
-                "ffmpeg", "-nostdin", "-v", "error", "-i", str(audio.path), "-map", "0:a:0",
+                "ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file",
+                "-f", "wav", "-c:a", "pcm_f32le", "-i", str(audio.path), "-map", "0:a:0",
                 "-map_metadata", "-1", "-af", f"volume={playback_gain}dB", "-c:a", "libmp3lame", "-b:a", "128k",
                 str(root / "playback.mp3"),
             ], check=True)
@@ -226,7 +227,8 @@ class Project:
                 if mp3:
                     mp3_name = Path(filename).with_suffix(".mp3").name
                     subprocess.run([
-                        "ffmpeg", "-nostdin", "-v", "error", "-i", str(wav_path),
+                        "ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file",
+                        "-f", "wav", "-c:a", "pcm_f32le", "-i", str(wav_path),
                         "-map_metadata", "-1", "-af", "alimiter=limit=0.89:level=false:latency=true",
                         "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "192k",
                         str(root / mp3_name),

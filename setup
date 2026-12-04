@@ -2,10 +2,11 @@
 set -eu
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 venv=${JIBS_REVIEW_VENV:-"$HOME/Library/Application Support/JIBS Rehearsal Review/venv"}
-python=${JIBS_PYTHON:-python3.13}
+python=${JIBS_PYTHON:-python3.15}
 if ! command -v "$python" >/dev/null || ! command -v ffmpeg >/dev/null; then
-    echo "Install the prerequisites: brew install python@3.13 ffmpeg" >&2
+    echo "Install the prerequisites: brew install python@3.15 ffmpeg" >&2
     exit 1
 fi
 "$python" -m venv "$venv"
-"$venv/bin/python" -m pip install -r "$here/requirements.txt"
+"$venv/bin/python" -m pip install --upgrade pip==26.3
+"$venv/bin/python" -m pip install --only-binary=:all: -r "$here/requirements.txt"
